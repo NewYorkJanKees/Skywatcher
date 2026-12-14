@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skywatcher — Vallende Sterren, Starlink & Satellieten</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #10182b;
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #131d36, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 1.9rem; letter-spacing: 0.3px; }
+    .subtitle { color: var(--muted); margin: 0 0 20px; }
+    .prompt-banner {
+      background: linear-gradient(90deg, rgba(96,165,250,0.14), rgba(167,139,250,0.14));
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .prompt-banner p { margin: 0; font-size: 0.95rem; line-height: 1.4; }
+    .banner-actions { display: flex; gap: 8px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    input, button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+    input {
+      background: #0b1120;
+      color: var(--text);
+      flex: 1;
+      min-width: 220px;
+    }
+    button {
+      background: var(--accent);
+      color: #061021;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+    button.secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1.15rem; color: var(--accent); }
+    .stat { font-size: 1.4rem; font-weight: 700; margin: 6px 0; }
+    .muted { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+    ul { padding-left: 18px; margin: 8px 0 0; }
+    li { margin-bottom: 8px; line-height: 1.45; }
+    a { color: var(--accent-2); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Skywatcher</h1>
+    <p class="subtitle">Jouw locatie-dashboard voor vallende sterren, Starlink en satellieten.</p>
+
+    <div id="locationPrompt" class="prompt-banner">
+      <p><strong>Wil je je huidige positie gebruiken</strong> voor exacte kijkcondities en overgangen bij jou in de buurt?</p>
+      <div class="banner-actions">
+        <button id="allowGpsBtn">Ja, gebruik mijn positie</button>
+        <button id="dismissPromptBtn" class="secondary">Nee, houd standaardplek</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <strong>Locatie instellen</strong>
+      <div class="controls">
+        <input id="placeInput" type="text" placeholder="Zoek een plaats of donkere plek..." />
+        <button id="searchBtn">Zoek plaats</button>
+        <button id="gpsBtn" class="secondary">Gebruik mijn locatie</button>
+      </div>
+      <p id="locStatus" class="muted" style="margin-top:10px;">Standaardplek wordt geladen...</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Bewolking & Schemering</h2>
+        <div id="skyStatus" class="stat">—</div>
+        <p id="skyDetails" class="muted">Kijkcondities worden opgehaald...</p>
+      </div>
+
+      <div class="card">
+        <h2>Vallende Sterren (Zwermen)</h2>
+        <p class="muted">Belangrijke zwermen om in de gaten te houden:</p>
+        <ul id="meteorsList"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Starlink & Satellieten</h2>
+        <p class="muted">Live overgangen en banen voor jouw coördinaten:</p>
+        <ul id="satLinks">
+          <li><a href="https://www.heavens-above.com/" target="_blank" rel="noopener">Heavens-Above</a> (zichtbare satellieten & Starlink)</li>
+          <li><a href="https://findstarlink.com/" target="_blank" rel="noopener">Find Starlink</a> (overgangen per plaats)</li>
+          <li><a href="https://www.n2yo.com/" target="_blank" rel="noopener">N2YO Live Tracking</a> (realtime satellietkaart)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const meteors = [
+      { name: "Geminiden", peak: "rond 13–14 december", note: "Zeer rijke zwerm, vaak heldere meteoren." },
+      { name: "Ursiden", peak: "rond 22 december", note: "Rustigere zwerm, het beste na middernacht." },
+      { name: "Quadrantiden", peak: "begin januari (rond 3–4 januari)", note: "Korte maar sterke piek in het nieuwe jaar." }
+    ];
+
+    const meteorsList = document.getElementById("meteorsList");
+    meteors.forEach(m => {
+      const li = document.createElement("li");
+      li.innerHTML = `<strong>${m.name}</strong> (${m.peak})<br><span class="muted">${m.note}</span>`;
+      meteorsList.appendChild(li);
+    });
+
+    async function loadWeather(lat, lon, label) {
+      document.getElementById("locStatus").textContent = `Locatie: ${label} (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+      document.getElementById("skyStatus").textContent = "Laden...";
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=cloud_cover&daily=sunset&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const clouds = data.current?.cloud_cover;
+        const sunset = data.daily?.sunset?.[0]?.split("T")[1] || "onbekend";
+
+        let rating = "Matig";
+        if (clouds <= 20) rating = "Helder (ideaal)";
+        else if (clouds <= 50) rating = "Licht bewolkt";
+        else if (clouds > 80) rating = "Zwaar bewolkt";
+
+        document.getElementById("skyStatus").textContent = `${rating} · ${clouds}% bewolking`;
+        document.getElementById("skyDetails").textContent = `Zonsondergang vandaag: ${sunset}. Weinig lichtvervuiling maakt zwakkere meteoren en satellieten beter zichtbaar.`;
+      } catch (e) {
+        document.getElementById("skyStatus").textContent = "Kon weerdata niet laden";
+        document.getElementById("skyDetails").textContent = "Controleer je internetverbinding of probeer het opnieuw.";
+      }
+    }
+
+    function requestUserLocation() {
+      const promptEl = document.getElementById("locationPrompt");
+      if (!navigator.geolocation) {
+        document.getElementById("locStatus").textContent = "Geolocatie wordt niet ondersteund door deze browser.";
+        promptEl.style.display = "none";
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          promptEl.style.display = "none";
+          loadWeather(pos.coords.latitude, pos.coords.longitude, "Huidige positie");
+        },
+        () => {
+          promptEl.style.display = "none";
+          document.getElementById("locStatus").textContent = "Geen toegang tot je positie — standaardplek Lauwersmeer blijft actief.";
+        }
+      );
+    }
+
+    document.getElementById("allowGpsBtn").addEventListener("click", requestUserLocation);
+    document.getElementById("dismissPromptBtn").addEventListener("click", () => {
+      document.getElementById("locationPrompt").style.display = "none";
+    });
+    document.getElementById("gpsBtn").addEventListener("click", requestUserLocation);
+
+    document.getElementById("searchBtn").addEventListener("click", async () => {
+      const q = document.getElementById("placeInput").value.trim();
+      if (!q) return;
+      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=nl`;
+      const res = await fetch(geoUrl);
+      const data = await res.json();
+      const place = data.results?.[0];
+      if (!place) {
+        document.getElementById("locStatus").textContent = "Plaats niet gevonden. Probeer een andere spelling.";
+        return;
+      }
+      document.getElementById("locationPrompt").style.display = "none";
+      loadWeather(place.latitude, place.longitude, `${place.name}, ${place.country || ""}`);
+    });
+
+    // Donkere standaardlocatie met weinig lichtvervuiling
+    loadWeather(53.356, 6.203, "Lauwersmeer (Dark Sky Park), Nederland");
+  </script>
+</body>
+</html>
